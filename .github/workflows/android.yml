@@ -1,0 +1,61 @@
+name: Appli Android
+
+on:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Tests et APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk bandito.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bandito-apk
+          path: android/bandito.apk
+
+      # Branche main : release « android » (lien stable releases/latest/download/bandito.apk).
+      # Autres branches : pré-version « android-preview » pour essayer avant de fusionner.
+      - name: Publier l'APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then
+            TAG=android; TITLE="Bandito pour Android"; EXTRA=""
+          else
+            TAG=android-preview; TITLE="Bandito pour Android (préversion)"; EXTRA="--prerelease"
+          fi
+          NOTES="Build ${GITHUB_RUN_NUMBER} depuis ${GITHUB_REF_NAME} (${GITHUB_SHA::7}). Télécharge bandito.apk sur ton téléphone et ouvre-le pour l'installer ou le mettre à jour."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" bandito.apk --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" bandito.apk --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" $EXTRA
+          fi

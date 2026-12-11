@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- barbe -->
+    <path android:fillColor="#FFF5F1E8"
+        android:pathData="M34,56 C34,72 42,84 54,86 C66,84 74,72 74,56 Z" />
+    <!-- visage -->
+    <path android:fillColor="#FFF2C9A5"
+        android:pathData="M40,54 C40,44 46,40 54,40 C62,40 68,44 68,54 C68,60 62,62 54,62 C46,62 40,60 40,54 Z" />
+    <!-- yeux -->
+    <path android:fillColor="#FF2A1D17" android:pathData="M47,51 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+    <path android:fillColor="#FF2A1D17" android:pathData="M61,51 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+    <!-- nez -->
+    <path android:fillColor="#FFE07A6A" android:pathData="M54,56 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+    <!-- bonnet -->
+    <path android:fillColor="#FFD2343F"
+        android:pathData="M36,44 C38,32 46,22 58,20 C66,19 74,24 76,30 C70,28 66,30 64,34 L72,44 Z" />
+    <!-- bord du bonnet -->
+    <path android:fillColor="#FFF5F1E8"
+        android:pathData="M34,42 L74,42 C76,42 76,48 74,48 L34,48 C32,48 32,42 34,42 Z" />
+    <!-- pompon -->
+    <path android:fillColor="#FFF5F1E8" android:pathData="M77,31 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+</vector>
