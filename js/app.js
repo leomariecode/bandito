@@ -56,6 +56,7 @@ function router() {
   let nav = 'home';
   if (parts[0] === 'vocab') { nav = 'vocab'; viewVocab(); }
   else if (parts[0] === 'conj' && TENSES[parts[1]]) { nav = parts[1]; viewConj(parts[1]); }
+  else if (parts[0] === 'cours' && courseById(parts[1])) { nav = 'cours-' + parts[1]; viewCourse(parts[1], parts[2], parts[3]); }
   else viewHome();
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === nav));
   window.scrollTo(0, 0);
@@ -107,6 +108,7 @@ function viewHome() {
     <h1>¡Hola!</h1>
     <p class="lead">Un peu chaque jour vaut mieux que beaucoup d'un coup.</p>
     ${memoryOnly ? '<div class="banner">⚠ Ton navigateur bloque la sauvegarde locale : ta progression ne sera pas conservée à la fermeture de la page.</div>' : ''}
+    ${COURSES.length ? `<h2>Mes cours</h2><div class="tiles">${courseTiles()}</div><h2>Espagnol</h2>` : ''}
     ${dailyCard()}
     <div class="tiles">
       <div class="tile"><div class="num">${total}</div><div class="lbl">mots au total</div></div>
@@ -133,7 +135,7 @@ function viewHome() {
         <span class="muted">${plural(x.c.ko, 'erreur', 'erreurs')}</span></li>`).join('')}</ul>`
       : '<p class="muted">Pas encore d\'erreur enregistrée. Les mots qui te posent problème apparaîtront ici.</p>'}
     </section>
-    <h2>Conjugaison</h2>
+    <h2>Espagnol · conjugaison</h2>
     <div class="tiles">
       ${Object.values(TENSES).map(tn => {
         const c = S.conj[tn.key] || { ok: 0, ko: 0 };
