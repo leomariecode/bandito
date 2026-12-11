@@ -49,6 +49,26 @@ function bindAccents(root, getInput) {
   });
 }
 
+// ---------- Prononciation (synthèse vocale du navigateur) ----------
+const canSpeak = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+function sayBtn(text) {
+  return canSpeak ? ` <button type="button" class="say" tabindex="-1" data-say="${esc(text)}" aria-label="Écouter la prononciation" title="Écouter">🔊</button>` : '';
+}
+function sayEs(text) {
+  if (!canSpeak || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(String(text).replace(/\//g, ', ').replace(/\(.*?\)/g, ''));
+  u.lang = 'es-ES';
+  u.rate = 0.9;
+  const voice = speechSynthesis.getVoices().find(v => /^es[-_]ES/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^es/i.test(v.lang));
+  if (voice) u.voice = voice;
+  speechSynthesis.speak(u);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-say]');
+  if (b) { e.stopPropagation(); sayEs(b.dataset.say); }
+}, true);
+
 // ---------- Routeur ----------
 function router() {
   keyHandler = null;
@@ -56,9 +76,11 @@ function router() {
   let nav = 'home';
   if (parts[0] === 'vocab') { nav = 'vocab'; viewVocab(); }
   else if (parts[0] === 'conj' && TENSES[parts[1]]) { nav = parts[1]; viewConj(parts[1]); }
+  else if (parts[0] === 'conj') { nav = 'conj'; viewConjHub(); }
+  else if (parts[0] === 'gram') { nav = 'gram'; viewGrammar(parts[1]); }
   else if (parts[0] === 'cours' && courseById(parts[1])) { nav = 'cours-' + parts[1]; viewCourse(parts[1], parts[2], parts[3]); }
   else viewHome();
-  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === nav));
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === nav || (a.dataset.nav === 'conj' && !!TENSES[nav])));
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', router);
@@ -137,12 +159,10 @@ function viewHome() {
     </section>
     <h2>Espagnol · conjugaison</h2>
     <div class="tiles">
-      ${Object.values(TENSES).map(tn => {
-        const c = S.conj[tn.key] || { ok: 0, ko: 0 };
-        return `<a class="tile" href="#/conj/${tn.key}"><div class="name">${tn.name}</div>
-          <div class="num">${pct(c.ok, c.ko)}</div><div class="lbl">${c.ok + c.ko ? plural(c.ok + c.ko, 'réponse', 'réponses') : 'pas encore commencé'}</div></a>`;
-      }).join('')}
+      ${conjTiles()}
     </div>
+    ${typeof grammarTiles === 'function' ? `<h2>Espagnol · grammaire</h2><div class="tiles">${grammarTiles(4)}</div>
+      <p style="margin-top:.4rem"><a href="#/gram">Toutes les fiches de grammaire →</a></p>` : ''}
     <section class="card">
       <h2>Activité des 7 derniers jours</h2>
       <div class="bars">${days.map(d => `<div><span>${d.n || ''}</span><i class="${d.n ? '' : 'zero'}" style="height:${d.n ? Math.max(6, 100 * d.n / max) : 0}%"></i><span>${d.label}</span></div>`).join('')}</div>
@@ -174,6 +194,7 @@ function buildVocabQ(word, o) {
     label: toEs ? 'Traduis en espagnol' : 'Traduis en français',
     prompt: toEs ? word.fr : word.es,
     answer: target, note: word.note,
+    sayPrompt: !toEs, say: variants(word.es)[0],
     recap: `${word.es} — ${word.fr}`,
     check: input => checkAnswer(input, [target, alt]),
     grade: ok => gradeWord(word.id, ok, o.srs),
@@ -345,7 +366,7 @@ function runQuiz(cfg) {
       </div>
       <section class="card quiz">
         <p class="q-label">${esc(cur.label)}${cur.retry ? ' <span class="badge mid">à revoir</span>' : ''}</p>
-        <p class="q-prompt">${esc(cur.prompt)}</p>
+        <p class="q-prompt${cur.small ? ' small' : ''}">${esc(cur.prompt)}${cur.sayPrompt ? sayBtn(cur.prompt) : ''}</p>
         ${cur.sub ? `<p class="q-sub">${esc(cur.sub)}</p>` : ''}
         ${cur.person ? `<p class="q-person">${esc(cur.person)}</p>` : ''}
         ${body}
@@ -383,16 +404,19 @@ function runQuiz(cfg) {
       if (cur.choices[i] === (cur.correct || cur.answer)) b.classList.add('good');
       else if (i === chosenIdx) b.classList.add('bad');
     });
-    const note = cur.note ? `<div class="note">${esc(cur.note)}</div>` : '';
+    const note = cur.note ? `<div class="note">${cur.noteHtml ? cur.note : esc(cur.note)}</div>` : '';
+    const speakAns = cur.lang === 'es' && cur.answer ? sayBtn(cur.say || cur.answer) : '';
     app.querySelector('#fb').innerHTML = ok
       ? `<div class="fb ok"><div class="title">✓ Correct${res.accent ? ' — attention aux accents' : ''}</div>
-          ${res.accent || cur.type === 'input' ? `<div class="sol">${esc(cur.answer)}</div>` : ''}${note}</div>`
-      : `<div class="fb ko"><div class="title">✗ ${res.near ? 'Presque ! ' : ''}La bonne réponse :</div><div class="sol">${esc(cur.answer)}</div>${note}</div>`;
+          ${res.accent || cur.type === 'input' ? `<div class="sol">${esc(cur.answer)}${speakAns}</div>` : ''}${note}</div>`
+      : `<div class="fb ko"><div class="title">✗ ${res.near ? 'Presque ! ' : ''}La bonne réponse :</div><div class="sol">${esc(cur.answer)}${speakAns}</div>${note}</div>`;
+    if (cur.say && ok && !res.accent && cur.type !== 'input') app.querySelector('#fb .title').insertAdjacentHTML('beforeend', sayBtn(cur.say));
     app.querySelector('#qa').innerHTML = '<button class="btn primary" data-next>Continuer →</button>';
     app.querySelector('.progress div').style.width = (100 * done / total) + '%';
     app.querySelector('.count').textContent = `${done} / ${total}`;
   }
   function finish() {
+    if (cfg.onFinish) cfg.onFinish(firstOk, total);
     keyHandler = e => { if (e.key === 'Enter') { e.preventDefault(); router(); } };
     const ratio = total ? firstOk / total : 0;
     const msg = ratio === 1 ? '¡Perfecto!' : ratio >= 0.8 ? '¡Muy bien!' : ratio >= 0.5 ? '¡Bien! Ça rentre.' : '¡Ánimo! C\'est en se trompant qu\'on apprend.';
@@ -449,8 +473,10 @@ function renderLesson(tense) {
     .replace(/\{\{table:([^}]+)\}\}/g, (_, list) => conjTable(tense, list.split(',')))
     .replace(/\{\{yo:([^}]+)\}\}/g, (_, list) => `<div class="table-scroll"><table class="conj"><thead><tr><th>Verbe</th><th>yo</th><th>tú (régulier)</th></tr></thead>
       <tbody>${list.split(',').map(inf => { const v = verbByInf(inf), c = conjugate(v, tense); return `<tr><td><span class="es">${inf}</span> — ${esc(v.fr)}</td><td class="es irr">${c.forms[0]}</td><td class="es">${c.forms[1]}</td></tr>`; }).join('')}</tbody></table></div>`)
-    .replace(/\{\{stems:([^}]+)\}\}/g, (_, list) => `<div class="table-scroll"><table class="conj"><thead><tr><th>Verbe</th><th>Radical du futur</th><th>yo</th></tr></thead>
-      <tbody>${list.split(',').map(inf => { const v = verbByInf(inf), c = conjugate(v, tense); return `<tr><td><span class="es">${inf}</span> — ${esc(v.fr)}</td><td class="es irr">${v.futuro}-</td><td class="es">${formHtml(c, 0)}</td></tr>`; }).join('')}</tbody></table></div>`);
+    .replace(/\{\{stems:([^}]+)\}\}/g, (_, list) => `<div class="table-scroll"><table class="conj"><thead><tr><th>Verbe</th><th>Radical (futur et conditionnel)</th><th>yo</th></tr></thead>
+      <tbody>${list.split(',').map(inf => { const v = verbByInf(inf), c = conjugate(v, tense); return `<tr><td><span class="es">${inf}</span> — ${esc(v.fr)}</td><td class="es irr">${v.futuro}-</td><td class="es">${formHtml(c, 0)}</td></tr>`; }).join('')}</tbody></table></div>`)
+    .replace(/\{\{pp:([^}]+)\}\}/g, (_, list) => `<div class="table-scroll"><table class="conj"><thead><tr><th>Verbe</th><th>Participe</th><th>Exemple</th></tr></thead>
+      <tbody>${list.split(',').map(inf => { const v = verbByInf(inf); return `<tr><td><span class="es">${inf}</span> — ${esc(v.fr)}</td><td class="es irr">${participle(v)}</td><td class="es">ha ${participle(v)}</td></tr>`; }).join('')}</tbody></table></div>`);
 }
 function buildConjQs(tense, type, filter, count) {
   const verbs = verbsFor(tense, filter);
@@ -462,22 +488,38 @@ function buildConjQs(tense, type, filter, count) {
     seen.add(v.inf + p);
     const c = conjugate(v, tense), ans = c.forms[p];
     let choices = null;
-    if (type === 'qcm') {
-      const same = shuffle(c.forms.filter(f => f !== ans)).slice(0, 2);
-      const other = shuffle(Object.keys(TENSES).filter(t => t !== tense).flatMap(t => conjugate(v, t).forms));
-      const pool = [...new Set(same.concat(other))].filter(f => f !== ans);
-      choices = shuffle([ans, ...pool.slice(0, 3)]);
-    }
+    if (type === 'qcm') choices = shuffle([ans, ...conjDistractors(v, tense, p, 3)]);
     qs.push({
       type, choices, lang: 'es',
       label: `${TENSES[tense].name} — conjugue le verbe`,
-      prompt: v.inf, sub: v.fr, person: PERSONS[p], answer: ans,
+      prompt: v.inf, sub: v.fr, person: PERSONS[p], answer: ans, say: ans,
       recap: `${v.inf} · ${PERSONS[p]}`, recapAnswer: ans,
       check: input => checkAnswer(input, [ans], { stripPronoun: true }),
       grade: ok => gradeConj(tense, v.inf, ok),
     });
   }
   return qs;
+}
+/* Fausses réponses d'un QCM de conjugaison : les pièges réels.
+   La forme « régularisée » d'un irrégulier (hacé pour hice), une autre personne du même temps,
+   et la même personne à un temps voisin, en privilégiant les formes qui ressemblent. */
+function conjDistractors(v, tense, p, n) {
+  const ans = conjugate(v, tense).forms[p];
+  const bad = f => !f || f === ans || f.length < 2;
+  const out = [];
+  const add = f => { if (!bad(f) && !out.includes(f)) out.push(f); };
+  if (conjugate(v, tense).irregular) add(regularForm(v, tense, p));
+  // Même forme sans son accent : un piège classique (hablo / habló).
+  const flat = stripAccents(ans);
+  if (flat !== ans && Math.random() < 0.4) add(flat);
+  const sameT = shuffle(conjugate(v, tense).forms.filter((f, i) => i !== p));
+  const otherT = Object.keys(TENSES).filter(t => t !== tense).map(t => conjugate(v, t).forms[p]);
+  const pool = [...new Set(sameT.slice(0, 3).concat(otherT))].filter(f => f !== ans)
+    .sort((a, b) => simScore(a, ans) - simScore(b, ans));
+  add(sameT[0]);
+  shuffle(pool.slice(0, 5)).forEach(add);
+  pool.forEach(add);
+  return out.slice(0, n);
 }
 function startConj(tense, type) {
   runQuiz({
@@ -510,6 +552,9 @@ function viewConj(tense) {
     <section class="card"><div class="row between"><div class="grow"><h2>QCM</h2>
       <p class="muted">Choisis la bonne forme parmi quatre. Idéal pour démarrer.</p></div>
       <button class="btn primary" data-ex="qcm">Commencer →</button></div></section>
+    ${typeof contextFor === 'function' && contextFor(tense).length ? `<section class="card"><div class="row between"><div class="grow"><h2>Phrases en contexte</h2>
+      <p class="muted">Conjugue le verbe dans une vraie phrase, avec la traduction en dessous. ${contextFor(tense).length} phrases.</p></div>
+      <button class="btn primary" data-ex="context">Commencer →</button></div></section>` : ''}
     <section class="card"><div class="row between"><div class="grow"><h2>Tableau complet</h2>
       <p class="muted">Conjugue un verbe aux six personnes, comme sur une feuille.</p></div>
       <button class="btn primary" data-ex="table">Commencer →</button></div></section>
@@ -532,7 +577,38 @@ function viewConj(tense) {
   app.onclick = e => {
     const tab = e.target.closest('[data-tab]'), ex = e.target.closest('[data-ex]');
     if (tab) { ui.conj.tab = tab.dataset.tab; viewConj(tense); window.scrollTo(0, 0); }
-    if (ex) { if (ex.dataset.ex === 'table') runTable(tense); else startConj(tense, ex.dataset.ex); }
+    if (ex) {
+      if (ex.dataset.ex === 'table') runTable(tense);
+      else if (ex.dataset.ex === 'context') startContext([tense]);
+      else startConj(tense, ex.dataset.ex);
+    }
+  };
+}
+
+// Page d'accueil de la conjugaison (surtout utile sur mobile, où la barre du bas n'a qu'un lien).
+function conjTiles(withEs) {
+  return Object.values(TENSES).map(tn => {
+    const c = S.conj[tn.key] || { ok: 0, ko: 0 };
+    return `<a class="tile" href="#/conj/${tn.key}"><div class="name">${tn.name}</div>${withEs ? `<div class="lbl"><em>${tn.es}</em></div>` : ''}
+      <div class="num">${pct(c.ok, c.ko)}</div><div class="lbl">${c.ok + c.ko ? plural(c.ok + c.ko, 'réponse', 'réponses') : 'pas encore commencé'}</div></a>`;
+  }).join('');
+}
+function viewConjHub() {
+  app.innerHTML = `
+    <h1>Conjugaison<small>${VERBS.length} verbes · ${Object.keys(TENSES).length} temps</small></h1>
+    <p class="lead">Chaque temps a son rappel de cours et ses exercices : QCM, formes à taper, phrases en contexte, tableau complet.</p>
+    <div class="tiles">${conjTiles(true)}</div>
+    <section class="card"><div class="row between"><div class="grow"><h2>Reconnaître le temps</h2>
+      <p class="muted">Une forme s'affiche, à toi de dire à quel temps elle est.</p></div>
+      <button class="btn primary" data-act="recognize">Commencer →</button></div></section>
+    <section class="card"><div class="row between"><div class="grow"><h2>Phrases en contexte, tous temps</h2>
+      <p class="muted">15 phrases tirées au hasard, tous les temps mélangés.</p></div>
+      <button class="btn primary" data-act="context">Commencer →</button></div></section>`;
+  app.onclick = e => {
+    const act = e.target.closest('[data-act]');
+    if (!act) return;
+    if (act.dataset.act === 'recognize') startRecognize();
+    if (act.dataset.act === 'context') startContext(Object.keys(TENSES), 15);
   };
 }
 

@@ -253,15 +253,39 @@ function qcmChoices(word, toEs, n) {
 }
 
 // ---------- Conjugaison ----------
+// Groupe -ar / -er / -ir (oír, reír -> ir).
+function verbGroup(inf) { return stripAccents(inf.slice(-2)); }
+// Verbes en -car/-gar/-zar : le radical change d'orthographe devant e pour garder le son (busqué, llegue, empiece).
+function orthoStem(stem, grp, end) {
+  if (grp !== 'ar' || !/^[eé]/.test(end)) return stem;
+  return stem.replace(/c$/, 'qu').replace(/g$/, 'gu').replace(/z$/, 'c');
+}
+function participle(v) {
+  if (v.pp) return v.pp;
+  const grp = verbGroup(v.inf), stem = v.inf.slice(0, -2);
+  return stem + (grp === 'ar' ? 'ado' : 'ido');
+}
+/* Renvoie { irregular, forms[6], parts[6] } ; parts = [radical, terminaison] pour l'affichage en couleur. */
 function conjugate(v, tense) {
-  const inf = v.inf, grp = inf.slice(-2), stem = inf.slice(0, -2);
-  if (tense === 'futuro') {
-    const s = typeof v.futuro === 'string' ? v.futuro : inf;
-    return { irregular: !!v.futuro, forms: ENDINGS.futuro.map(e => s + e), parts: ENDINGS.futuro.map(e => [s, e]) };
-  }
+  const inf = v.inf, grp = verbGroup(inf), stem = inf.slice(0, -2);
   if (Array.isArray(v[tense])) return { irregular: true, forms: v[tense].slice(), parts: v[tense].map(f => [f, '']) };
+  if (tense === 'futuro' || tense === 'condicional') {
+    const s = typeof v.futuro === 'string' ? v.futuro : inf;
+    return { irregular: !!v.futuro, forms: ENDINGS[tense].map(e => s + e), parts: ENDINGS[tense].map(e => [s, e]) };
+  }
+  if (tense === 'perfecto') {
+    const pp = participle(v);
+    const end = v.pp ? '' : pp.slice(-3), base = v.pp ? pp : pp.slice(0, -3);
+    return { irregular: !!v.pp, forms: HABER.map(h => h + ' ' + pp), parts: HABER.map(h => [h + ' ' + base, end]) };
+  }
   const ends = ENDINGS[tense][grp];
-  return { irregular: false, forms: ends.map(e => stem + e), parts: ends.map(e => [stem, e]) };
+  const parts = ends.map(e => [orthoStem(stem, grp, e), e]);
+  return { irregular: false, forms: parts.map(p => p[0] + p[1]), parts };
+}
+// La forme qu'on obtiendrait en appliquant la règle des réguliers : l'erreur la plus fréquente.
+function regularForm(v, tense, p) {
+  const plain = { inf: v.inf, fr: v.fr };
+  return conjugate(plain, tense).forms[p];
 }
 function verbByInf(inf) { return VERBS.find(v => v.inf === inf); }
 // filter : 'all' | 'reg' | 'irr' (régularité dans le temps demandé)
@@ -280,5 +304,5 @@ function gradeConj(tense, inf, ok) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { today, shuffle, pick, esc, stripAccents, cleanText, coreText, variants, levenshtein, checkAnswer, conjugate, verbsFor };
+  module.exports = { today, shuffle, pick, esc, stripAccents, cleanText, coreText, variants, levenshtein, checkAnswer, conjugate, verbsFor, participle, regularForm, verbGroup };
 }
