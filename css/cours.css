@@ -43,3 +43,8 @@
 /* Sections numérotées : une seule colonne pour suivre l'ordre du cours. */
 .sheet { columns: auto; max-width: 880px; }
 .sheet .card { display: block; }
+@media (max-width: 600px) {
+  .prog.parts th:nth-child(2), .prog.parts td:nth-child(2) { display: none; }
+  .prog.parts { font-size: .9rem; }
+  .prog.parts td { overflow-wrap: anywhere; }
+}

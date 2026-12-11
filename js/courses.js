@@ -225,7 +225,7 @@ function viewRevision(ctx) {
       ${fresh.length ? `<button class="btn${due.length ? '' : ' primary'}" data-start="new">Découvrir ${plural(fresh.length, 'nouvelle question', 'nouvelles questions')}</button>` : ''}
     </section>
     <section class="card"><h2>Progression par partie</h2>
-      <table class="prog"><thead><tr><th>Partie</th><th>Maîtrise</th><th class="num-cell">Maîtrisées</th><th class="num-cell">À réviser</th></tr></thead><tbody>${per}</tbody></table>
+      <table class="prog parts"><thead><tr><th>Partie</th><th>Maîtrise</th><th class="num-cell">Maîtrisées</th><th class="num-cell">À réviser</th></tr></thead><tbody>${per}</tbody></table>
       <p class="muted small">Une question est maîtrisée après 3 bonnes réponses espacées. Vert : maîtrisées · jaune : en cours.</p></section>`;
   app.onclick = e => {
     const t = e.target.closest('[data-part]');
