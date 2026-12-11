@@ -1,0 +1,45 @@
+/* Cours (finance verte, etc.) : fiches, cartes mémo, révision, examen. Complète css/style.css. */
+.course-meter { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: .6rem; }
+.course-meter > div { flex: 1 1 220px; max-width: 420px; }
+.course-meter .stack { margin: 0; }
+.tabs { flex-wrap: wrap; }
+.tabs .pill { display: inline-block; min-width: 1.4em; padding: 0 .4em; margin-left: .25rem; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: .75rem; line-height: 1.5; text-align: center; }
+.part-intro { font: italic 1.05rem/1.5 Georgia, serif; color: var(--muted); margin: -.4rem 0 .4rem; max-width: 60ch; }
+.part-stats { font-size: .9rem; margin: 0 0 .8rem; }
+.toc { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1.2rem; }
+.toc a { font-size: .85rem; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: .25rem .7rem; }
+.toc a:hover { border-color: var(--accent); color: var(--accent); }
+.sheet .sec { scroll-margin-top: 1rem; }
+.sheet .sec h2 { margin-bottom: .2rem; }
+.diapos { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 .4rem; }
+.sec-foot { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: .7rem; padding-top: .7rem; }
+.fb .src { color: var(--muted); font-style: italic; }
+.small { font-size: .85rem; }
+.miss .small { margin-top: -.3rem; }
+
+/* Cartes mémo */
+.flash { max-width: 640px; }
+.flash-face { display: flex; flex-direction: column; justify-content: center; gap: 1rem; width: 100%; min-height: 210px; padding: 1.6rem 1.3rem; font: inherit; color: var(--ink); text-align: center; cursor: pointer;
+  background: var(--surface-2); border: 1px dashed var(--line); border-radius: 14px; transition: background .2s, border-color .2s; }
+.flash-face:hover { border-color: var(--accent); }
+.flash.flipped .flash-face { background: var(--accent-soft); border-style: solid; border-color: var(--accent); cursor: default; }
+.flash-r { font: 700 1.3rem/1.35 Georgia, serif; text-wrap: balance; }
+.flash-v { font-size: 1.05rem; line-height: 1.5; animation: flash-in .25s ease-out; }
+.flash-hint { color: var(--muted); font-size: .88rem; }
+.flash .quiz-actions kbd { font: inherit; font-size: .72rem; border: 1px solid currentColor; border-radius: 4px; padding: 0 .3rem; margin-right: .3rem; opacity: .7; }
+@keyframes flash-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Révision et examen */
+.revision-hero h2 { margin-top: 0; }
+.revision-hero .btn { margin: .3rem .4rem 0 0; }
+.prog { width: 100%; border-collapse: collapse; }
+.prog th, .prog td { text-align: left; padding: .5rem .4rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.prog th { color: var(--muted); font-size: .8rem; font-weight: 600; }
+.prog .num-cell { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prog .stack { margin: 0; }
+.exam-setup .seg { justify-content: center; }
+#chrono { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .flash-v { animation: none; } }
+/* Sections numérotées : une seule colonne pour suivre l'ordre du cours. */
+.sheet { columns: auto; max-width: 880px; }
+.sheet .card { display: block; }
