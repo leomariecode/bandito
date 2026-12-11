@@ -69,23 +69,90 @@ document.addEventListener('click', e => {
   if (b) { e.stopPropagation(); sayEs(b.dataset.say); }
 }, true);
 
+// ---------- Modules et navigation ----------
+// Bandito = un accueil où l'on choisit une matière, puis un module par matière avec sa propre navigation.
+// Espagnol : #/es (tableau de bord), #/vocab, #/gram, #/conj… ; cours : #/cours/<id>/… (voir js/courses.js).
+const ES_NAV = [
+  ['es', '#/es', '⌂', 'Tableau de bord'],
+  ['vocab', '#/vocab', 'Aa', 'Vocabulaire'],
+  ['gram', '#/gram', '¿?', 'Grammaire'],
+  ['conj', '#/conj', '⇆', 'Conjugaison', 'nav-sm'],
+];
+function navLink([key, href, ico, label, cls]) {
+  return `<a href="${href}" data-nav="${key}"${cls ? ` class="${cls}"` : ''}><span class="ico">${ico}</span><span>${esc(label)}</span></a>`;
+}
+function setModule(mod, course) {
+  document.body.dataset.module = mod;
+  const links = [];
+  let logo = 'B', sub = '';
+  if (mod === 'hub') {
+    links.push(navLink(['home', '#/', '⌂', 'Matières']));
+    links.push('<p class="nav-title">Mes matières</p>', navLink(['es', '#/es', 'ñ', 'Espagnol']));
+    COURSES.forEach(c => links.push(navLink(['cours-' + c.id, '#/cours/' + c.id, esc(c.icone || c.titre[0]), c.titre])));
+  } else if (mod === 'es') {
+    logo = 'ñ'; sub = 'Espagnol';
+    links.push(navLink(['home', '#/', '←', 'Matières']), ...ES_NAV.map(navLink), '<p class="nav-title">Conjugaison</p>');
+    Object.values(TENSES).forEach(tn => links.push(navLink([tn.key, '#/conj/' + tn.key, tn.ico || '•', tn.name, 'nav-lg'])));
+  } else {
+    logo = esc(course.icone || course.titre[0]); sub = course.titre;
+    links.push(navLink(['home', '#/', '←', 'Matières']),
+      navLink(['c-parts', '#/cours/' + course.id, '☰', 'Fiches et QCM']),
+      navLink(['c-revision', '#/cours/' + course.id + '/revision', '↻', 'Révision']),
+      navLink(['c-examen', '#/cours/' + course.id + '/examen', '✎', 'Examen blanc']));
+  }
+  document.getElementById('nav-links').innerHTML = links.join('');
+  document.getElementById('brand-logo').innerHTML = logo;
+  document.getElementById('brand-sub').textContent = sub;
+  document.title = sub ? sub + ' · Bandito' : 'Bandito';
+}
+
 // ---------- Routeur ----------
 function router() {
   keyHandler = null;
   const parts = location.hash.replace(/^#\/?/, '').split('/');
-  let nav = 'home';
-  if (parts[0] === 'vocab') { nav = 'vocab'; viewVocab(); }
-  else if (parts[0] === 'conj' && TENSES[parts[1]]) { nav = parts[1]; viewConj(parts[1]); }
-  else if (parts[0] === 'conj') { nav = 'conj'; viewConjHub(); }
-  else if (parts[0] === 'gram') { nav = 'gram'; viewGrammar(parts[1]); }
-  else if (parts[0] === 'cours' && courseById(parts[1])) { nav = 'cours-' + parts[1]; viewCourse(parts[1], parts[2], parts[3]); }
-  else viewHome();
+  let nav = 'home', mod = 'es', course = null;
+  if (parts[0] === 'cours' && courseById(parts[1])) {
+    mod = 'cours'; course = courseById(parts[1]);
+    nav = parts[2] === 'revision' ? 'c-revision' : parts[2] === 'examen' ? 'c-examen' : 'c-parts';
+  } else if (parts[0] === 'vocab') nav = 'vocab';
+  else if (parts[0] === 'conj') nav = TENSES[parts[1]] ? parts[1] : 'conj';
+  else if (parts[0] === 'gram') nav = 'gram';
+  else if (parts[0] === 'es') nav = 'es';
+  else mod = 'hub';
+  setModule(mod, course);
+  if (mod === 'cours') viewCourse(parts[1], parts[2], parts[3]);
+  else if (nav === 'vocab') viewVocab();
+  else if (TENSES[nav]) viewConj(nav);
+  else if (nav === 'conj') viewConjHub();
+  else if (nav === 'gram') viewGrammar(parts[1]);
+  else if (nav === 'es') viewHome();
+  else viewHub();
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === nav || (a.dataset.nav === 'conj' && !!TENSES[nav])));
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', router);
 
-// ---------- Accueil ----------
+// ---------- Accueil : choix de la matière ----------
+function viewHub() {
+  let mastered = 0;
+  S.words.forEach(w => { if (wordStatus(w.id) === 'maîtrisé') mastered++; });
+  const d = dailyCounts();
+  const es = `<a class="subject" href="#/es" style="--s:#c8472b">
+      <span class="subject-logo">ñ</span>
+      <span class="subject-body"><span class="subject-name">Espagnol</span>
+        <span class="subject-desc">Vocabulaire, grammaire et conjugaison</span>
+        <span class="subject-stat">${d.total ? `<b>${plural(d.total, 'mot', 'mots')}</b> à revoir aujourd'hui` : 'Révision du jour terminée'} · ${mastered} / ${S.words.length} mots maîtrisés</span></span>
+      <span class="subject-go">→</span></a>`;
+  app.innerHTML = `
+    <h1>Bandito</h1>
+    <p class="lead">Choisis une matière pour commencer à réviser.</p>
+    ${memoryOnly ? '<div class="banner">⚠ Ton navigateur bloque la sauvegarde locale : ta progression ne sera pas conservée à la fermeture de la page.</div>' : ''}
+    <div class="subjects">${es}${courseSubjects()}</div>
+    <p class="muted small">Pour ajouter une matière, envoie les PDF du cours : elle apparaîtra ici avec ses fiches et ses QCM.</p>`;
+  app.onclick = null;
+}
+
+// ---------- Espagnol : tableau de bord ----------
 function dailyCounts() {
   const due = dueWords().length;
   const fresh = Math.min(newWords().length, newQuota());
@@ -127,10 +194,9 @@ function viewHome() {
   const max = Math.max(1, ...days.map(d => d.n));
 
   app.innerHTML = `
-    <h1>¡Hola!</h1>
+    <h1>¡Hola!<small>Espagnol</small></h1>
     <p class="lead">Un peu chaque jour vaut mieux que beaucoup d'un coup.</p>
     ${memoryOnly ? '<div class="banner">⚠ Ton navigateur bloque la sauvegarde locale : ta progression ne sera pas conservée à la fermeture de la page.</div>' : ''}
-    ${COURSES.length ? `<h2>Mes cours</h2><div class="tiles">${courseTiles()}</div><h2>Espagnol</h2>` : ''}
     ${dailyCard()}
     <div class="tiles">
       <div class="tile"><div class="num">${total}</div><div class="lbl">mots au total</div></div>
@@ -157,11 +223,11 @@ function viewHome() {
         <span class="muted">${plural(x.c.ko, 'erreur', 'erreurs')}</span></li>`).join('')}</ul>`
       : '<p class="muted">Pas encore d\'erreur enregistrée. Les mots qui te posent problème apparaîtront ici.</p>'}
     </section>
-    <h2>Espagnol · conjugaison</h2>
+    <h2>Conjugaison</h2>
     <div class="tiles">
       ${conjTiles()}
     </div>
-    ${typeof grammarTiles === 'function' ? `<h2>Espagnol · grammaire</h2><div class="tiles">${grammarTiles(4)}</div>
+    ${typeof grammarTiles === 'function' ? `<h2>Grammaire</h2><div class="tiles">${grammarTiles(4)}</div>
       <p style="margin-top:.4rem"><a href="#/gram">Toutes les fiches de grammaire →</a></p>` : ''}
     <section class="card">
       <h2>Activité des 7 derniers jours</h2>

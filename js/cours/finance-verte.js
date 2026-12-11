@@ -3,6 +3,8 @@
    Format décrit en tête de js/courses.js (bonne réponse en premier dans chaque QCM). */
 COURSES.push({
  id: "finance-verte",
+ icone: "€",
+ couleur: "#1f7a55",
  titre: "Finance verte",
  matiere: "M2 EEET",
  description: "Financement de la transition, perspective européenne, labels et notation ESG.",

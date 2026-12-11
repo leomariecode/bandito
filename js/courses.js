@@ -1,8 +1,9 @@
 /* Révisions de cours (autres matières que l'espagnol) : fiches, cartes mémo, QCM, révision espacée, examen blanc.
 
-   Un cours = un fichier js/cours/<id>.js qui fait COURSES.push({...}), chargé dans index.html.
+   Un cours = une matière de Bandito : un fichier js/cours/<id>.js qui fait COURSES.push({...}), chargé dans
+   index.html. Il apparaît tout seul sur l'accueil (choix de la matière) avec son propre module et son menu.
    Format :
-   { id, titre, matiere, description, source,
+   { id, titre, matiere, description, source, icone (1 caractère), couleur (#hex),
      parties: [ { id, titre, court, intro,
        sections: [ { titre, diapos, points: ["texte, **surligné**"],
                      cartes: [ ["recto", "verso"] ],
@@ -97,6 +98,20 @@ function courseTiles() {
       : s.seen ? `des ${s.total} questions maîtrisées` : `${plural(s.total, 'question', 'questions')} · pas encore commencé`;
     return `<a class="tile" href="#/cours/${esc(c.id)}${due ? '/revision' : ''}"><div class="name">${esc(c.titre)}</div>
       <div class="num">${big}</div><div class="lbl">${lbl}</div>${stackBar(s, c.titre)}</a>`;
+  }).join('');
+}
+
+// Carte de la matière sur l'accueil de Bandito.
+function courseSubjects() {
+  return COURSES.map(raw => {
+    const c = prepCourse(raw), s = srsStats(c.id, c.items), due = dueList(c).length;
+    const stat = due ? `<b>${due} ${due > 1 ? 'éléments' : 'élément'}</b> à réviser aujourd'hui` : s.seen ? 'Révision du jour terminée' : 'Pas encore commencé';
+    return `<a class="subject" href="#/cours/${esc(c.id)}" style="--s:${esc(c.couleur || '#1f7a55')}">
+      <span class="subject-logo">${esc(c.icone || c.titre[0])}</span>
+      <span class="subject-body"><span class="subject-name">${esc(c.titre)}</span>
+        <span class="subject-desc">${esc(c.description || '')}</span>
+        <span class="subject-stat">${stat} · ${s.mastered} / ${s.total} questions maîtrisées</span></span>
+      <span class="subject-go">→</span></a>`;
   }).join('');
 }
 
@@ -210,7 +225,7 @@ function viewRevision(ctx) {
       ${fresh.length ? `<button class="btn${due.length ? '' : ' primary'}" data-start="new">Découvrir ${plural(fresh.length, 'nouvelle question', 'nouvelles questions')}</button>` : ''}
     </section>
     <section class="card"><h2>Progression par partie</h2>
-      <table class="prog"><thead><tr><th>Partie</th><th>Maîtrise</th><th class="num-cell">Maîtrisées</th><th class="num-cell">À réviser</th></tr></thead><tbody>${per}</tbody></table>
+      <table class="prog parts"><thead><tr><th>Partie</th><th>Maîtrise</th><th class="num-cell">Maîtrisées</th><th class="num-cell">À réviser</th></tr></thead><tbody>${per}</tbody></table>
       <p class="muted small">Une question est maîtrisée après 3 bonnes réponses espacées. Vert : maîtrisées · jaune : en cours.</p></section>`;
   app.onclick = e => {
     const t = e.target.closest('[data-part]');
