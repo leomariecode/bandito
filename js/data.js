@@ -53,9 +53,13 @@ const PERSONS = ['yo', 'tú', 'él / ella / usted', 'nosotros/as', 'vosotros/as'
 const PERSONS_FR = ['je', 'tu', 'il / elle / vous (poli)', 'nous', 'vous (pluriel)', 'ils / elles / vous (poli, pluriel)'];
 
 const TENSES = {
-  presente: { key: 'presente', name: 'Présent', es: 'presente de indicativo' },
-  indefinido: { key: 'indefinido', name: 'Passé simple', es: 'pretérito indefinido' },
-  futuro: { key: 'futuro', name: 'Futur simple', es: 'futuro simple' },
+  presente: { key: 'presente', name: 'Présent', es: 'presente de indicativo', ico: '●' },
+  indefinido: { key: 'indefinido', name: 'Passé simple', es: 'pretérito indefinido', ico: '◀' },
+  imperfecto: { key: 'imperfecto', name: 'Imparfait', es: 'pretérito imperfecto', ico: '◁' },
+  perfecto: { key: 'perfecto', name: 'Passé composé', es: 'pretérito perfecto', ico: '↶' },
+  futuro: { key: 'futuro', name: 'Futur simple', es: 'futuro simple', ico: '▶' },
+  condicional: { key: 'condicional', name: 'Conditionnel', es: 'condicional simple', ico: '▷' },
+  subjuntivo: { key: 'subjuntivo', name: 'Subjonctif présent', es: 'presente de subjuntivo', ico: '◇' },
 };
 
 const ENDINGS = {
@@ -69,11 +73,25 @@ const ENDINGS = {
     er: ['í', 'iste', 'ió', 'imos', 'isteis', 'ieron'],
     ir: ['í', 'iste', 'ió', 'imos', 'isteis', 'ieron'],
   },
+  imperfecto: {
+    ar: ['aba', 'abas', 'aba', 'ábamos', 'abais', 'aban'],
+    er: ['ía', 'ías', 'ía', 'íamos', 'íais', 'ían'],
+    ir: ['ía', 'ías', 'ía', 'íamos', 'íais', 'ían'],
+  },
+  subjuntivo: {
+    ar: ['e', 'es', 'e', 'emos', 'éis', 'en'],
+    er: ['a', 'as', 'a', 'amos', 'áis', 'an'],
+    ir: ['a', 'as', 'a', 'amos', 'áis', 'an'],
+  },
   futuro: ['é', 'ás', 'á', 'emos', 'éis', 'án'], // ajoutées à l'infinitif entier
+  condicional: ['ía', 'ías', 'ía', 'íamos', 'íais', 'ían'], // même radical que le futur
 };
+const HABER = ['he', 'has', 'ha', 'hemos', 'habéis', 'han']; // auxiliaire du passé composé
 
-/* Verbes. Pour chaque temps, une forme explicite = irrégulier dans ce temps.
-   futuro peut être un radical irrégulier (chaîne) : 'tendr' -> tendré, tendrás… */
+/* Verbes. Pour chaque temps, une forme explicite (tableau de 6) = irrégulier dans ce temps.
+   futuro : radical irrégulier (chaîne), utilisé aussi par le conditionnel : 'tendr' -> tendré, tendría.
+   pp : participe passé irrégulier (passé composé). Un verbe irrégulier au présent doit avoir son subjuntivo.
+   Les verbes en -car / -gar / -zar changent d'orthographe devant e (busqué, llegue, empiece) : c'est calculé. */
 const VERBS = [
   // Réguliers -ar
   { inf: 'hablar', fr: 'parler' },
@@ -85,6 +103,15 @@ const VERBS = [
   { inf: 'cantar', fr: 'chanter' },
   { inf: 'viajar', fr: 'voyager' },
   { inf: 'desarrollar', fr: 'développer' },
+  { inf: 'tomar', fr: 'prendre' },
+  { inf: 'llamar', fr: 'appeler' },
+  { inf: 'necesitar', fr: 'avoir besoin de' },
+  { inf: 'esperar', fr: 'attendre / espérer' },
+  { inf: 'llevar', fr: 'porter / emmener' },
+  { inf: 'ayudar', fr: 'aider' },
+  { inf: 'buscar', fr: 'chercher' },
+  { inf: 'llegar', fr: 'arriver' },
+  { inf: 'pagar', fr: 'payer' },
   // Réguliers -er
   { inf: 'comer', fr: 'manger' },
   { inf: 'beber', fr: 'boire' },
@@ -92,68 +119,152 @@ const VERBS = [
   { inf: 'comprender', fr: 'comprendre' },
   { inf: 'correr', fr: 'courir' },
   { inf: 'vender', fr: 'vendre' },
+  { inf: 'romper', fr: 'casser', pp: 'roto' },
   // Réguliers -ir
   { inf: 'vivir', fr: 'vivre / habiter' },
-  { inf: 'escribir', fr: 'écrire' },
-  { inf: 'abrir', fr: 'ouvrir' },
+  { inf: 'escribir', fr: 'écrire', pp: 'escrito' },
+  { inf: 'abrir', fr: 'ouvrir', pp: 'abierto' },
   { inf: 'recibir', fr: 'recevoir' },
   { inf: 'subir', fr: 'monter' },
   { inf: 'decidir', fr: 'décider' },
+  { inf: 'descubrir', fr: 'découvrir', pp: 'descubierto' },
   // Irréguliers courants
   { inf: 'ser', fr: 'être (identité, caractéristique)',
     presente: ['soy', 'eres', 'es', 'somos', 'sois', 'son'],
-    indefinido: ['fui', 'fuiste', 'fue', 'fuimos', 'fuisteis', 'fueron'] },
+    indefinido: ['fui', 'fuiste', 'fue', 'fuimos', 'fuisteis', 'fueron'],
+    imperfecto: ['era', 'eras', 'era', 'éramos', 'erais', 'eran'],
+    subjuntivo: ['sea', 'seas', 'sea', 'seamos', 'seáis', 'sean'] },
   { inf: 'estar', fr: 'être (lieu, état)',
     presente: ['estoy', 'estás', 'está', 'estamos', 'estáis', 'están'],
-    indefinido: ['estuve', 'estuviste', 'estuvo', 'estuvimos', 'estuvisteis', 'estuvieron'] },
+    indefinido: ['estuve', 'estuviste', 'estuvo', 'estuvimos', 'estuvisteis', 'estuvieron'],
+    subjuntivo: ['esté', 'estés', 'esté', 'estemos', 'estéis', 'estén'] },
   { inf: 'tener', fr: 'avoir (posséder)',
     presente: ['tengo', 'tienes', 'tiene', 'tenemos', 'tenéis', 'tienen'],
     indefinido: ['tuve', 'tuviste', 'tuvo', 'tuvimos', 'tuvisteis', 'tuvieron'],
+    subjuntivo: ['tenga', 'tengas', 'tenga', 'tengamos', 'tengáis', 'tengan'],
     futuro: 'tendr' },
   { inf: 'ir', fr: 'aller',
     presente: ['voy', 'vas', 'va', 'vamos', 'vais', 'van'],
-    indefinido: ['fui', 'fuiste', 'fue', 'fuimos', 'fuisteis', 'fueron'] },
+    indefinido: ['fui', 'fuiste', 'fue', 'fuimos', 'fuisteis', 'fueron'],
+    imperfecto: ['iba', 'ibas', 'iba', 'íbamos', 'ibais', 'iban'],
+    subjuntivo: ['vaya', 'vayas', 'vaya', 'vayamos', 'vayáis', 'vayan'] },
   { inf: 'hacer', fr: 'faire',
     presente: ['hago', 'haces', 'hace', 'hacemos', 'hacéis', 'hacen'],
     indefinido: ['hice', 'hiciste', 'hizo', 'hicimos', 'hicisteis', 'hicieron'],
-    futuro: 'har' },
+    subjuntivo: ['haga', 'hagas', 'haga', 'hagamos', 'hagáis', 'hagan'],
+    futuro: 'har', pp: 'hecho' },
   { inf: 'poder', fr: 'pouvoir',
     presente: ['puedo', 'puedes', 'puede', 'podemos', 'podéis', 'pueden'],
     indefinido: ['pude', 'pudiste', 'pudo', 'pudimos', 'pudisteis', 'pudieron'],
+    subjuntivo: ['pueda', 'puedas', 'pueda', 'podamos', 'podáis', 'puedan'],
     futuro: 'podr' },
   { inf: 'querer', fr: 'vouloir / aimer',
     presente: ['quiero', 'quieres', 'quiere', 'queremos', 'queréis', 'quieren'],
     indefinido: ['quise', 'quisiste', 'quiso', 'quisimos', 'quisisteis', 'quisieron'],
+    subjuntivo: ['quiera', 'quieras', 'quiera', 'queramos', 'queráis', 'quieran'],
     futuro: 'querr' },
   { inf: 'decir', fr: 'dire',
     presente: ['digo', 'dices', 'dice', 'decimos', 'decís', 'dicen'],
     indefinido: ['dije', 'dijiste', 'dijo', 'dijimos', 'dijisteis', 'dijeron'],
-    futuro: 'dir' },
+    subjuntivo: ['diga', 'digas', 'diga', 'digamos', 'digáis', 'digan'],
+    futuro: 'dir', pp: 'dicho' },
   { inf: 'venir', fr: 'venir',
     presente: ['vengo', 'vienes', 'viene', 'venimos', 'venís', 'vienen'],
     indefinido: ['vine', 'viniste', 'vino', 'vinimos', 'vinisteis', 'vinieron'],
+    subjuntivo: ['venga', 'vengas', 'venga', 'vengamos', 'vengáis', 'vengan'],
     futuro: 'vendr' },
   { inf: 'saber', fr: 'savoir',
     presente: ['sé', 'sabes', 'sabe', 'sabemos', 'sabéis', 'saben'],
     indefinido: ['supe', 'supiste', 'supo', 'supimos', 'supisteis', 'supieron'],
+    subjuntivo: ['sepa', 'sepas', 'sepa', 'sepamos', 'sepáis', 'sepan'],
     futuro: 'sabr' },
   { inf: 'dar', fr: 'donner',
     presente: ['doy', 'das', 'da', 'damos', 'dais', 'dan'],
-    indefinido: ['di', 'diste', 'dio', 'dimos', 'disteis', 'dieron'] },
+    indefinido: ['di', 'diste', 'dio', 'dimos', 'disteis', 'dieron'],
+    subjuntivo: ['dé', 'des', 'dé', 'demos', 'deis', 'den'] },
   { inf: 'ver', fr: 'voir',
     presente: ['veo', 'ves', 've', 'vemos', 'veis', 'ven'],
-    indefinido: ['vi', 'viste', 'vio', 'vimos', 'visteis', 'vieron'] },
+    indefinido: ['vi', 'viste', 'vio', 'vimos', 'visteis', 'vieron'],
+    imperfecto: ['veía', 'veías', 'veía', 'veíamos', 'veíais', 'veían'],
+    subjuntivo: ['vea', 'veas', 'vea', 'veamos', 'veáis', 'vean'],
+    pp: 'visto' },
   { inf: 'poner', fr: 'mettre / poser',
     presente: ['pongo', 'pones', 'pone', 'ponemos', 'ponéis', 'ponen'],
     indefinido: ['puse', 'pusiste', 'puso', 'pusimos', 'pusisteis', 'pusieron'],
-    futuro: 'pondr' },
+    subjuntivo: ['ponga', 'pongas', 'ponga', 'pongamos', 'pongáis', 'pongan'],
+    futuro: 'pondr', pp: 'puesto' },
   { inf: 'salir', fr: 'sortir / partir',
     presente: ['salgo', 'sales', 'sale', 'salimos', 'salís', 'salen'],
+    subjuntivo: ['salga', 'salgas', 'salga', 'salgamos', 'salgáis', 'salgan'],
     futuro: 'saldr' },
-  { inf: 'entender', fr: 'comprendre',
-    presente: ['entiendo', 'entiendes', 'entiende', 'entendemos', 'entendéis', 'entienden'] },
-  { inf: 'recordar', fr: 'se souvenir / rappeler',
-    presente: ['recuerdo', 'recuerdas', 'recuerda', 'recordamos', 'recordáis', 'recuerdan'] },
+  { inf: 'conocer', fr: 'connaître',
+    presente: ['conozco', 'conoces', 'conoce', 'conocemos', 'conocéis', 'conocen'],
+    subjuntivo: ['conozca', 'conozcas', 'conozca', 'conozcamos', 'conozcáis', 'conozcan'] },
+  { inf: 'traer', fr: 'apporter',
+    presente: ['traigo', 'traes', 'trae', 'traemos', 'traéis', 'traen'],
+    indefinido: ['traje', 'trajiste', 'trajo', 'trajimos', 'trajisteis', 'trajeron'],
+    subjuntivo: ['traiga', 'traigas', 'traiga', 'traigamos', 'traigáis', 'traigan'],
+    pp: 'traído' },
+  { inf: 'oír', fr: 'entendre',
+    presente: ['oigo', 'oyes', 'oye', 'oímos', 'oís', 'oyen'],
+    indefinido: ['oí', 'oíste', 'oyó', 'oímos', 'oísteis', 'oyeron'],
+    subjuntivo: ['oiga', 'oigas', 'oiga', 'oigamos', 'oigáis', 'oigan'],
+    futuro: 'oir', pp: 'oído' },
+  { inf: 'leer', fr: 'lire',
+    indefinido: ['leí', 'leíste', 'leyó', 'leímos', 'leísteis', 'leyeron'],
+    pp: 'leído' },
+  // Verbes à diphtongue (e → ie, o → ue, u → ue) : tout sauf nosotros et vosotros
+  { inf: 'entender', fr: 'comprendre', group: 'diph',
+    presente: ['entiendo', 'entiendes', 'entiende', 'entendemos', 'entendéis', 'entienden'],
+    subjuntivo: ['entienda', 'entiendas', 'entienda', 'entendamos', 'entendáis', 'entiendan'] },
+  { inf: 'pensar', fr: 'penser', group: 'diph',
+    presente: ['pienso', 'piensas', 'piensa', 'pensamos', 'pensáis', 'piensan'],
+    subjuntivo: ['piense', 'pienses', 'piense', 'pensemos', 'penséis', 'piensen'] },
+  { inf: 'empezar', fr: 'commencer', group: 'diph',
+    presente: ['empiezo', 'empiezas', 'empieza', 'empezamos', 'empezáis', 'empiezan'],
+    subjuntivo: ['empiece', 'empieces', 'empiece', 'empecemos', 'empecéis', 'empiecen'] },
+  { inf: 'cerrar', fr: 'fermer', group: 'diph',
+    presente: ['cierro', 'cierras', 'cierra', 'cerramos', 'cerráis', 'cierran'],
+    subjuntivo: ['cierre', 'cierres', 'cierre', 'cerremos', 'cerréis', 'cierren'] },
+  { inf: 'preferir', fr: 'préférer', group: 'diph',
+    presente: ['prefiero', 'prefieres', 'prefiere', 'preferimos', 'preferís', 'prefieren'],
+    indefinido: ['preferí', 'preferiste', 'prefirió', 'preferimos', 'preferisteis', 'prefirieron'],
+    subjuntivo: ['prefiera', 'prefieras', 'prefiera', 'prefiramos', 'prefiráis', 'prefieran'] },
+  { inf: 'recordar', fr: 'se souvenir / rappeler', group: 'diph',
+    presente: ['recuerdo', 'recuerdas', 'recuerda', 'recordamos', 'recordáis', 'recuerdan'],
+    subjuntivo: ['recuerde', 'recuerdes', 'recuerde', 'recordemos', 'recordéis', 'recuerden'] },
+  { inf: 'encontrar', fr: 'trouver', group: 'diph',
+    presente: ['encuentro', 'encuentras', 'encuentra', 'encontramos', 'encontráis', 'encuentran'],
+    subjuntivo: ['encuentre', 'encuentres', 'encuentre', 'encontremos', 'encontréis', 'encuentren'] },
+  { inf: 'volver', fr: 'revenir / rentrer', group: 'diph',
+    presente: ['vuelvo', 'vuelves', 'vuelve', 'volvemos', 'volvéis', 'vuelven'],
+    subjuntivo: ['vuelva', 'vuelvas', 'vuelva', 'volvamos', 'volváis', 'vuelvan'],
+    pp: 'vuelto' },
+  { inf: 'dormir', fr: 'dormir', group: 'diph',
+    presente: ['duermo', 'duermes', 'duerme', 'dormimos', 'dormís', 'duermen'],
+    indefinido: ['dormí', 'dormiste', 'durmió', 'dormimos', 'dormisteis', 'durmieron'],
+    subjuntivo: ['duerma', 'duermas', 'duerma', 'durmamos', 'durmáis', 'duerman'] },
+  { inf: 'morir', fr: 'mourir', group: 'diph',
+    presente: ['muero', 'mueres', 'muere', 'morimos', 'morís', 'mueren'],
+    indefinido: ['morí', 'moriste', 'murió', 'morimos', 'moristeis', 'murieron'],
+    subjuntivo: ['muera', 'mueras', 'muera', 'muramos', 'muráis', 'mueran'],
+    pp: 'muerto' },
+  { inf: 'jugar', fr: 'jouer', group: 'diph',
+    presente: ['juego', 'juegas', 'juega', 'jugamos', 'jugáis', 'juegan'],
+    subjuntivo: ['juegue', 'juegues', 'juegue', 'juguemos', 'juguéis', 'jueguen'] },
+  // Verbes en e → i (seulement en -ir)
+  { inf: 'pedir', fr: 'demander / commander', group: 'ei',
+    presente: ['pido', 'pides', 'pide', 'pedimos', 'pedís', 'piden'],
+    indefinido: ['pedí', 'pediste', 'pidió', 'pedimos', 'pedisteis', 'pidieron'],
+    subjuntivo: ['pida', 'pidas', 'pida', 'pidamos', 'pidáis', 'pidan'] },
+  { inf: 'seguir', fr: 'suivre / continuer', group: 'ei',
+    presente: ['sigo', 'sigues', 'sigue', 'seguimos', 'seguís', 'siguen'],
+    indefinido: ['seguí', 'seguiste', 'siguió', 'seguimos', 'seguisteis', 'siguieron'],
+    subjuntivo: ['siga', 'sigas', 'siga', 'sigamos', 'sigáis', 'sigan'] },
+  { inf: 'sentir', fr: 'ressentir / regretter', group: 'diph',
+    presente: ['siento', 'sientes', 'siente', 'sentimos', 'sentís', 'sienten'],
+    indefinido: ['sentí', 'sentiste', 'sintió', 'sentimos', 'sentisteis', 'sintieron'],
+    subjuntivo: ['sienta', 'sientas', 'sienta', 'sintamos', 'sintáis', 'sientan'] },
 ];
 
 /* Rappels de cours. Les jetons {{table:verbe}} et {{irr:verbe,verbe}} sont remplacés
@@ -200,12 +311,18 @@ const LESSONS = {
   <p class="tip"><strong>Ser ou estar ?</strong> Les deux veulent dire « être ». <span class="es">Ser</span> = ce qu'on est (identité, nationalité, métier, caractère) : <span class="es">Soy francés.</span> <span class="es">Estar</span> = où on est et comment on va (lieu, état passager) : <span class="es">Estoy en casa. Estoy cansado.</span></p>
   <h3>Irréguliers seulement à « yo »</h3>
   <p>Ces verbes sont réguliers partout sauf à la première personne :</p>
-  {{yo:hacer,poner,salir,saber,dar,ver}}
+  {{yo:hacer,poner,salir,traer,conocer,saber,dar,ver}}
   <h3>Verbes à diphtongue</h3>
   <p>La voyelle du radical se transforme (<strong>e → ie</strong>, <strong>o → ue</strong>) à toutes les personnes <strong>sauf nosotros et vosotros</strong>. Les terminaisons, elles, restent régulières.</p>
   {{table:querer,poder,entender,recordar}}
+  {{table:pensar,volver,dormir,jugar}}
+  <p class="tip"><span class="es">jugar</span> est le seul verbe en <strong>u → ue</strong> : <span class="es">juego, juegas…</span></p>
+  <h3>Verbes en e → i</h3>
+  <p>Quelques verbes en -ir changent <strong>e → i</strong>, toujours sauf à nosotros et vosotros.</p>
+  {{table:pedir,seguir}}
   <h3>Les autres</h3>
-  {{table:decir,venir}}
+  {{table:decir,venir,oír}}
+  <p class="tip">Les verbes en <strong>-cer</strong> font <strong>-zco</strong> à yo : <span class="es">conozco</span> (je connais), <span class="es">conduzco</span>, <span class="es">ofrezco</span>.</p>
 </section>`,
 
   indefinido: `
@@ -245,7 +362,86 @@ const LESSONS = {
   <p class="tip"><strong>Attention :</strong> <span class="es">hacer</span> → <span class="es">hi<strong>z</strong>o</span> à él (avec un z, pour garder le son). <span class="es">decir</span> → <span class="es">dijeron</span> (pas de « i » après le j).</p>
   {{table:decir,dar,ver}}
   <p class="tip"><span class="es">Dar</span> et <span class="es">ver</span> prennent les terminaisons des verbes en -er/-ir, mais <strong>sans accent</strong> : <span class="es">di, dio — vi, vio</span>.</p>
+  <h3>Les verbes en -ir qui changent à la 3ᵉ personne</h3>
+  <p>Les verbes à changement de voyelle en <strong>-ir</strong> changent seulement à <span class="es">él</span> et <span class="es">ellos</span> : e → i, o → u.</p>
+  {{table:pedir,sentir,dormir}}
+  <h3>Orthographe : -car, -gar, -zar</h3>
+  <p>À <span class="es">yo</span>, pour garder le son, <strong>c → qu</strong>, <strong>g → gu</strong>, <strong>z → c</strong> : <span class="es">busqué, llegué, empecé, jugué, pagué</span>. Les autres personnes sont normales.</p>
+  <p class="tip"><span class="es">leer, oír, creer</span> : le i devient <strong>y</strong> entre deux voyelles : <span class="es">leyó, oyeron</span>.</p>
 </section>`,
+
+  imperfecto: `
+<section class="card">
+  <h2>À quoi sert l'imparfait ?</h2>
+  <p>Comme l'imparfait français, il sert à <strong>décrire</strong> le passé : le décor, les habitudes, ce qui était en train de se passer. Il ne dit pas quand l'action commence ni quand elle finit.</p>
+  <ul class="examples">
+    <li><span class="es">Cuando era niño, vivía en Sevilla.</span><span class="fr">Quand j'étais enfant, j'habitais à Séville.</span></li>
+    <li><span class="es">Todos los veranos íbamos a la playa.</span><span class="fr">Tous les étés nous allions à la plage.</span></li>
+    <li><span class="es">Hacía sol y los niños jugaban.</span><span class="fr">Il faisait beau et les enfants jouaient.</span></li>
+  </ul>
+  <p class="tip"><strong>Mots qui l'annoncent :</strong> <span class="es">antes</span> (avant, autrefois), <span class="es">siempre</span> (toujours), <span class="es">todos los días</span> (tous les jours), <span class="es">a menudo</span> (souvent), <span class="es">de niño</span> (enfant), <span class="es">mientras</span> (pendant que).</p>
+</section>
+
+<section class="card">
+  <h2>Les verbes réguliers</h2>
+  <p>Deux séries seulement. Les verbes en <strong>-ar</strong> prennent <strong>-aba</strong> ; ceux en <strong>-er et -ir</strong> prennent <strong>-ía</strong>.</p>
+  {{table:hablar,comer,vivir}}
+  <p class="tip"><strong>Pour retenir :</strong></p>
+  <ul>
+    <li><span class="es">yo</span> et <span class="es">él</span> ont la même forme : <span class="es">hablaba</span> = je parlais / il parlait. Ajoute le pronom si on risque de confondre.</li>
+    <li>En -ar, un seul accent : <span class="es">hablábamos</span>. En -er/-ir, l'accent est sur le <strong>í</strong> partout.</li>
+    <li>Les verbes à diphtongue ne changent pas : <span class="es">quería, podía, dormía</span>.</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Seulement trois irréguliers</h2>
+  <p>C'est le temps le plus régulier de l'espagnol : seuls <span class="es">ser</span>, <span class="es">ir</span> et <span class="es">ver</span> sont irréguliers.</p>
+  {{table:ser,ir,ver}}
+</section>
+
+<section class="card">
+  <h2>Imparfait ou passé simple ?</h2>
+  <p>Le <strong>passé simple</strong> (<span class="es">indefinido</span>) fait avancer l'histoire : une action terminée, ponctuelle. L'<strong>imparfait</strong> plante le décor ou décrit une habitude.</p>
+  <ul class="examples">
+    <li><span class="es">Leía cuando sonó el teléfono.</span><span class="fr">Je lisais (décor) quand le téléphone a sonné (événement).</span></li>
+    <li><span class="es">Antes fumaba, pero lo dejé en 2020.</span><span class="fr">Avant je fumais (habitude), mais j'ai arrêté en 2020 (moment précis).</span></li>
+  </ul>
+  <p class="tip">Tu peux t'entraîner là-dessus dans <a href="#/gram/indef-imperf">Grammaire › Imparfait ou passé simple</a>.</p>
+</section>`,
+
+  perfecto: `
+<section class="card">
+  <h2>À quoi sert le passé composé ?</h2>
+  <p>Le <em>pretérito perfecto</em> parle d'un passé <strong>encore relié au présent</strong> : ce qu'on a fait aujourd'hui, cette semaine, cette année, ou dans sa vie. En Espagne, on l'emploie pour tout ce qui s'est passé <strong>aujourd'hui</strong>.</p>
+  <ul class="examples">
+    <li><span class="es">Hoy he comido paella.</span><span class="fr">Aujourd'hui j'ai mangé de la paella.</span></li>
+    <li><span class="es">Este año hemos viajado mucho.</span><span class="fr">Cette année nous avons beaucoup voyagé.</span></li>
+    <li><span class="es">¿Has estado en México?</span><span class="fr">Tu es déjà allé au Mexique ?</span></li>
+  </ul>
+  <p class="tip"><strong>Mots qui l'annoncent :</strong> <span class="es">hoy</span>, <span class="es">esta mañana</span>, <span class="es">esta semana</span>, <span class="es">este año</span>, <span class="es">ya</span> (déjà), <span class="es">todavía no</span> (pas encore), <span class="es">nunca</span> (jamais), <span class="es">alguna vez</span> (déjà, une fois).</p>
+  <p class="tip"><strong>Comparé au passé simple :</strong> <span class="es">Hoy he trabajado</span> (aujourd'hui, période pas finie) mais <span class="es">Ayer trabajé</span> (hier, période terminée).</p>
+</section>
+
+<section class="card">
+  <h2>La formation</h2>
+  <p>Auxiliaire <span class="es">haber</span> au présent + <strong>participe passé</strong>. Contrairement au français, l'auxiliaire est <strong>toujours haber</strong> (jamais « être »), et le participe <strong>ne s'accorde jamais</strong>.</p>
+  <ul class="examples">
+    <li><span class="es">Ella ha llegado.</span><span class="fr">Elle est arrivée.</span></li>
+    <li><span class="es">Nos hemos ido.</span><span class="fr">Nous sommes partis.</span></li>
+  </ul>
+  <p>Le participe : <strong>-ar → -ado</strong>, <strong>-er / -ir → -ido</strong>.</p>
+  {{table:hablar,comer,vivir}}
+  <p class="tip">On ne sépare jamais <span class="es">haber</span> du participe : <span class="es">Ya lo he hecho</span> (je l'ai déjà fait), et pas « he ya hecho ».</p>
+</section>
+
+<section class="card">
+  <h2>Les participes irréguliers</h2>
+  <p>Peu nombreux mais très fréquents. Beaucoup ressemblent au français : <em>écrit → escrito</em>, <em>ouvert → abierto</em>, <em>mort → muerto</em>.</p>
+  {{pp:hacer,decir,ver,poner,escribir,abrir,volver,romper,descubrir,morir}}
+  <p class="tip">Les verbes en <strong>-aer, -eer, -oír</strong> prennent un accent : <span class="es">traído, leído, oído</span>.</p>
+</section>`,
+
 
   futuro: `
 <section class="card">
@@ -278,5 +474,63 @@ const LESSONS = {
   <p>Seul le <strong>radical</strong> change ; les terminaisons restent les mêmes. Il suffit donc de retenir le radical. Beaucoup ressemblent au français (<em>tiendr-</em>, <em>viendr-</em>, <em>pourr-</em>…).</p>
   {{stems:tener,poner,salir,venir,poder,saber,querer,hacer,decir}}
   {{table:tener,hacer,decir,poder}}
+</section>`,
+
+  condicional: `
+<section class="card">
+  <h2>À quoi sert le conditionnel ?</h2>
+  <p>Comme en français : <strong>souhaits</strong>, <strong>politesse</strong>, <strong>conseils</strong> et <strong>hypothèses</strong>.</p>
+  <ul class="examples">
+    <li><span class="es">Me gustaría viajar a Perú.</span><span class="fr">J'aimerais voyager au Pérou.</span></li>
+    <li><span class="es">¿Podrías ayudarme?</span><span class="fr">Pourrais-tu m'aider ?</span></li>
+    <li><span class="es">Yo que tú, estudiaría más.</span><span class="fr">À ta place, j'étudierais plus.</span></li>
+    <li><span class="es">Dijo que vendría.</span><span class="fr">Il a dit qu'il viendrait.</span></li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>La formation</h2>
+  <p>Exactement comme le futur : on garde <strong>l'infinitif entier</strong> et on ajoute <strong>-ía, -ías, -ía, -íamos, -íais, -ían</strong> (les terminaisons de l'imparfait des verbes en -er). Les trois groupes ont les mêmes terminaisons.</p>
+  {{table:hablar,comer,vivir}}
+  <p class="tip">Accent sur le <strong>í</strong> à toutes les personnes. <span class="es">yo</span> et <span class="es">él</span> ont la même forme : <span class="es">hablaría</span>.</p>
+</section>
+
+<section class="card">
+  <h2>Les irréguliers</h2>
+  <p>Bonne nouvelle : ce sont <strong>les mêmes radicaux qu'au futur</strong>. Si tu connais <span class="es">tendré</span>, tu connais <span class="es">tendría</span>.</p>
+  {{stems:tener,poner,salir,venir,poder,saber,querer,hacer,decir}}
+  {{table:tener,hacer,poder,decir}}
+</section>`,
+
+  subjuntivo: `
+<section class="card">
+  <h2>À quoi sert le subjonctif ?</h2>
+  <p>Il exprime ce qui n'est <strong>pas un fait</strong> : un souhait, un ordre, une émotion, un doute, un but. Il est beaucoup plus utilisé qu'en français, surtout après <strong>que</strong>.</p>
+  <ul class="examples">
+    <li><span class="es">Quiero que vengas.</span><span class="fr">Je veux que tu viennes.</span></li>
+    <li><span class="es">Ojalá haga buen tiempo.</span><span class="fr">Pourvu qu'il fasse beau.</span></li>
+    <li><span class="es">Te lo explico para que lo entiendas.</span><span class="fr">Je te l'explique pour que tu le comprennes.</span></li>
+    <li><span class="es">Cuando llegues, llámame.</span><span class="fr">Quand tu arriveras, appelle-moi.</span></li>
+  </ul>
+  <p class="tip"><strong>Piège :</strong> après <span class="es">cuando</span> qui parle du futur, l'espagnol met le <strong>subjonctif présent</strong>, jamais le futur : <span class="es">cuando sea mayor</span> = quand je serai grand.</p>
+</section>
+
+<section class="card">
+  <h2>La formation : on inverse les voyelles</h2>
+  <p>On part du <strong>yo du présent</strong>, on enlève le -o, et on prend la voyelle « de l'autre groupe » : les verbes en <strong>-ar prennent un e</strong>, ceux en <strong>-er/-ir prennent un a</strong>.</p>
+  {{table:hablar,comer,vivir}}
+  <p class="tip">Comme on part du <span class="es">yo</span>, les irrégularités du présent se retrouvent partout : <span class="es">tengo → tenga</span>, <span class="es">hago → haga</span>, <span class="es">conozco → conozca</span>.</p>
+  {{table:tener,hacer,decir,conocer}}
+  <p class="tip"><strong>Orthographe :</strong> -car → <span class="es">que</span>, -gar → <span class="es">gue</span>, -zar → <span class="es">ce</span> : <span class="es">busque, llegue, empiece</span>.</p>
+</section>
+
+<section class="card">
+  <h2>Diphtongues et irréguliers</h2>
+  <p>Les verbes à diphtongue gardent la règle du présent : pas de diphtongue à nosotros/vosotros. Les verbes en <strong>-ir</strong> (dormir, sentir, pedir) changent quand même un peu à nosotros : <span class="es">durmamos, sintamos, pidamos</span>.</p>
+  {{table:querer,poder,dormir,pedir}}
+  <h3>Les six à connaître par cœur</h3>
+  <p>Leur <span class="es">yo</span> du présent ne finit pas par -o, donc ils ont leur propre radical.</p>
+  {{table:ser,estar,ir}}
+  {{table:saber,dar,ver}}
 </section>`,
 };
