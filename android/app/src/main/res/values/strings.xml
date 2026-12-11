@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bandito</string>
+    <string name="guard_service_label">Bandito · lutin gardien</string>
+    <string name="guard_service_description">Le lutin gardien de Bandito verrouille Instagram et X tant que tu n\'as pas fait tes 15 minutes de révision. Il ne lit que le nom de l\'appli ouverte, jamais le contenu de ton écran, et rien ne quitte ton téléphone.</string>
+</resources>
