@@ -122,12 +122,12 @@
 
   const LINES = [
     'Un mot par jour, et l\'hiver passe plus vite.',
-    'Les lutins ne fabriquent pas les jouets en scrollant. Toi non plus, tes notes.',
+    'Les lutins ne fabriquent pas les jouets en scrollant. Toi non plus, ton A2.',
     'Quinze minutes, le temps qu\'un chocolat chaud refroidisse. Au travail !',
     'Chaque jour de série est une ampoule de plus sur la guirlande.',
-    'La finance verte, c\'est comme un sapin : ça pousse lentement, mais ça dure.',
+    'L\'espagnol, c\'est comme un sapin : ça pousse lentement, mais ça dure.',
     '¡Ánimo! Toute l\'équipe de l\'atelier croit en toi.',
-    'Un QCM réussi vaut mieux que cent Reels regardés.',
+    'Une rédaction de 80 mots, et une médaille de plus au sapin.',
   ];
   function daysToChristmas() {
     const now = new Date(), y = now.getMonth() === 11 && now.getDate() > 25 ? now.getFullYear() + 1 : now.getFullYear();

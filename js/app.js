@@ -74,9 +74,11 @@ document.addEventListener('click', e => {
 // Espagnol : #/es (tableau de bord), #/vocab, #/gram, #/conj… ; cours : #/cours/<id>/… (voir js/courses.js).
 const ES_NAV = [
   ['es', '#/es', '⌂', 'Tableau de bord'],
+  ['a2', '#/a2', 'A2', 'Objectif A2'],
   ['vocab', '#/vocab', 'Aa', 'Vocabulaire'],
   ['gram', '#/gram', '¿?', 'Grammaire'],
   ['conj', '#/conj', '⇆', 'Conjugaison', 'nav-sm'],
+  ['succes', '#/succes', '🏆', 'Succès'],
 ];
 function navLink([key, href, ico, label, cls]) {
   return `<a href="${href}" data-nav="${key}"${cls ? ` class="${cls}"` : ''}><span class="ico">${ico}</span><span>${esc(label)}</span></a>`;
@@ -91,7 +93,7 @@ function setModule(mod, course) {
     COURSES.forEach(c => links.push(navLink(['cours-' + c.id, '#/cours/' + c.id, esc(c.icone || c.titre[0]), c.titre])));
   } else if (mod === 'es') {
     logo = 'ñ'; sub = 'Espagnol';
-    links.push(navLink(['home', '#/', '←', 'Matières']), ...ES_NAV.map(navLink), '<p class="nav-title">Conjugaison</p>');
+    links.push(navLink(['home', '#/', '←', 'Matières', 'nav-lg']), ...ES_NAV.map(navLink), '<p class="nav-title">Conjugaison</p>');
     Object.values(TENSES).forEach(tn => links.push(navLink([tn.key, '#/conj/' + tn.key, tn.ico || '•', tn.name, 'nav-lg'])));
   } else {
     logo = esc(course.icone || course.titre[0]); sub = course.titre;
@@ -115,6 +117,8 @@ function router() {
     mod = 'cours'; course = courseById(parts[1]);
     nav = parts[2] === 'revision' ? 'c-revision' : parts[2] === 'examen' ? 'c-examen' : 'c-parts';
   } else if (parts[0] === 'vocab') nav = 'vocab';
+  else if (parts[0] === 'a2') nav = 'a2';
+  else if (parts[0] === 'succes') nav = 'succes';
   else if (parts[0] === 'conj') nav = TENSES[parts[1]] ? parts[1] : 'conj';
   else if (parts[0] === 'gram') nav = 'gram';
   else if (parts[0] === 'es') nav = 'es';
@@ -122,6 +126,8 @@ function router() {
   setModule(mod, course);
   if (mod === 'cours') viewCourse(parts[1], parts[2], parts[3]);
   else if (nav === 'vocab') viewVocab();
+  else if (nav === 'a2') viewA2(parts[1], parts[2]);
+  else if (nav === 'succes') viewSucces();
   else if (TENSES[nav]) viewConj(nav);
   else if (nav === 'conj') viewConjHub();
   else if (nav === 'gram') viewGrammar(parts[1]);
@@ -140,15 +146,15 @@ function viewHub() {
   const es = `<a class="subject" href="#/es" style="--s:#c8472b">
       <span class="subject-logo">ñ</span>
       <span class="subject-body"><span class="subject-name">Espagnol</span>
-        <span class="subject-desc">Vocabulaire, grammaire et conjugaison</span>
-        <span class="subject-stat">${d.total ? `<b>${plural(d.total, 'mot', 'mots')}</b> à revoir aujourd'hui` : 'Révision du jour terminée'} · ${mastered} / ${S.words.length} mots maîtrisés</span></span>
+        <span class="subject-desc">Objectif A2 · lecture, rédaction, grammaire, conjugaison, vocabulaire</span>
+        <span class="subject-stat">Parcours A2 : <b>${a2GlobalPct()} %</b> · ${d.total ? `<b>${plural(d.total, 'mot', 'mots')}</b> à revoir aujourd'hui` : 'révision du jour terminée'} · ${mastered} / ${S.words.length} mots maîtrisés</span></span>
       <span class="subject-go">→</span></a>`;
   app.innerHTML = `
     <h1>Bandito</h1>
     <p class="lead">Choisis une matière pour commencer à réviser.</p>
     ${memoryOnly ? '<div class="banner">⚠ Ton navigateur bloque la sauvegarde locale : ta progression ne sera pas conservée à la fermeture de la page.</div>' : ''}
     <div class="subjects">${es}${courseSubjects()}</div>
-    <p class="muted small">Pour ajouter une matière, envoie les PDF du cours : elle apparaîtra ici avec ses fiches et ses QCM.</p>`;
+    ${typeof succesStrip === 'function' ? succesStrip() : ''}`;
   app.onclick = null;
 }
 
@@ -172,6 +178,17 @@ function dailyCard() {
   return `<section class="card hero"><div class="row between">
       <div class="grow"><h2>Révision du jour</h2><p>${bits.join(' et ')}.</p></div>
       <button class="btn primary" data-act="daily">Commencer →</button>
+    </div></section>`;
+}
+function a2DashCard() {
+  if (typeof A2_UNITS === 'undefined' || !A2_UNITS.length) return '';
+  const next = A2_UNITS.find(u => a2UnitPct(u.id) < 100);
+  const pct = a2GlobalPct();
+  return `<section class="card a2-dash"><div class="row between">
+      <div class="a2-hero-ring">${ring(pct, 64)}</div>
+      <div class="grow"><h2>Objectif A2</h2>
+        <p>${next ? `Prochaine étape : <strong>${esc(next.titre)}</strong> · ${esc(next.fr)}` : 'Parcours terminé ! Teste-toi avec l\'examen blanc.'}</p></div>
+      <a class="btn primary" href="${next ? '#/a2/' + next.id : '#/a2/examen'}">${next ? 'Continuer →' : 'Examen blanc →'}</a>
     </div></section>`;
 }
 function weakWords(n) {
@@ -198,6 +215,8 @@ function viewHome() {
     <p class="lead">Un peu chaque jour vaut mieux que beaucoup d'un coup.</p>
     ${memoryOnly ? '<div class="banner">⚠ Ton navigateur bloque la sauvegarde locale : ta progression ne sera pas conservée à la fermeture de la page.</div>' : ''}
     ${dailyCard()}
+    ${a2DashCard()}
+    ${typeof succesStrip === 'function' ? succesStrip() : ''}
     <div class="tiles">
       <div class="tile"><div class="num">${total}</div><div class="lbl">mots au total</div></div>
       <div class="tile"><div class="num">${counts['maîtrisé']}</div><div class="lbl">maîtrisés</div></div>
